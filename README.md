@@ -16,7 +16,7 @@ on its own.
 
 <p align="center"><img src="docs/screenshots/promo.gif" alt="Picking each style from the bar, then T3 Code following six Omarchy themes"></p>
 
-<p align="center"><sub>If you found this useful, a ⭐ helps others find it.</sub></p>
+<p align="center"><sub><i>If you found this useful, a ⭐ helps others find it.</i></sub></p>
 
 
 ## Install
