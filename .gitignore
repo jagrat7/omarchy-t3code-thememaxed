@@ -1,2 +1,5 @@
 __pycache__/
 .verify/
+# Local harness link to .agents/skills/verify-thememaxed. Plugin folders may not
+# contain symlinks (omarchy plugin validate), so it is not committed.
+.claude/skills/verify-thememaxed
