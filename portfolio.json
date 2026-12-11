@@ -7,5 +7,6 @@
     "QML",
     "CSS",
     "Omarchy"
-  ]
+  ],
+  "icon": "docs/icon.png"
 }
