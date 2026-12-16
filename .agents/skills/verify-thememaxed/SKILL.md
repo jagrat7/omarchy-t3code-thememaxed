@@ -1,6 +1,6 @@
 ---
 name: verify-thememaxed
-description: Prove a T3 Code Thememaxed change in the real T3 Code app. Launches a sandboxed, hidden T3 Code (AppImage, own T3CODE_HOME and profile) on Hyprland, publishes this checkout's theme into it with bin/t3code-omarchy-plus, and reads what the app actually renders over CDP (screenshots plus computed styles). Use it after touching the publisher, the CSS template, or anything that changes what T3 Code shows: styles, full-alt's background file, tint, new wallpaper.
+description: "Prove a T3 Code Thememaxed change in the real T3 Code app. Launches a sandboxed, hidden T3 Code (AppImage, own T3CODE_HOME and profile) on Hyprland, publishes this checkout's theme into it with bin/t3code-omarchy-plus, and reads what the app actually renders over CDP (screenshots plus computed styles). Use it after touching the publisher, the CSS template, or anything that changes what T3 Code shows: styles, full-alt's background file, tint, new wallpaper."
 ---
 
 # Verify T3 Code Thememaxed
