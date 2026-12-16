@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 Panel {
@@ -13,7 +14,7 @@ Panel {
   property var service: null
 
   readonly property var barIdentity: hostWidget || root
-  readonly property color foreground: bar ? bar.foreground : Color.foreground
+  readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
   readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
 
   readonly property var status: service ? service.status : ({})
@@ -119,8 +120,8 @@ Panel {
                   style: tile.modelData.value
                   wallpaper: root.opened ? root.wallpaper : ""
                   foreground: root.foreground
-                  background: Color.background
-                  accent: Color.accent
+                  background: Commons.Color.background
+                  accent: Commons.Color.accent
                   loading: tile.chosen && !!root.service && root.service.publishing
                 }
 
@@ -128,7 +129,7 @@ Panel {
                   width: parent.width
                   text: tile.modelData.label
                   horizontalAlignment: Text.AlignHCenter
-                  color: tile.chosen ? Color.accent : root.foreground
+                  color: tile.chosen ? Commons.Color.accent : root.foreground
                   font.family: root.fontFamily
                   font.pixelSize: Style.font.bodySmall
                   font.bold: tile.chosen
