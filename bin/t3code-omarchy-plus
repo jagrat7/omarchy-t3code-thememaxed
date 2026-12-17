@@ -13,6 +13,8 @@ import json
 import os
 import random
 import re
+import selectors
+import stat
 import subprocess
 import sys
 import tempfile
@@ -47,6 +49,10 @@ HEADER_STEPS = ((640, 45), (480, 40), (480, 30), (320, 30), (240, 30))
 BACKGROUND_FORMATS = ("webp", "png", "jpg", "jpeg")
 BACKGROUND_MAX_BYTES = 16 * 1024 * 1024
 BACKGROUND_MAX_WIDTH = 3840
+MAGICK_LIMITS = (
+    "-limit", "memory", "256MiB", "-limit", "map", "512MiB", "-limit", "disk", "1GiB",
+    "-limit", "width", "16KP", "-limit", "height", "16KP", "-limit", "area", "128MP",
+)
 
 STYLES = {
     "minimal": {"header"},
@@ -186,6 +192,60 @@ def command_output(*command):
     except (OSError, subprocess.TimeoutExpired):
         return ""
     return result.stdout.strip() if result.returncode == 0 else ""
+
+
+class TooLarge(ValueError):
+    """ImageMagick's output passed its limit."""
+
+
+def magick(*args, limit, timeout, stdin=subprocess.DEVNULL):
+    """ImageMagick's output, or None if it fails or outlasts `timeout` seconds.
+
+    Raises TooLarge as soon as the output passes `limit` bytes.
+    """
+    command = ["magick", *MAGICK_LIMITS, "-limit", "time", str(timeout), *args]
+    try:
+        process = subprocess.Popen(command, stdin=stdin, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    except OSError:
+        return None
+    deadline = time.monotonic() + timeout
+    data = bytearray()
+    try:
+        with selectors.DefaultSelector() as selector:
+            selector.register(process.stdout, selectors.EVENT_READ)
+            while True:
+                if not selector.select(deadline - time.monotonic()):
+                    return None
+                chunk = os.read(process.stdout.fileno(), min(65536, limit + 1 - len(data)))
+                if not chunk:
+                    break
+                data += chunk
+                if len(data) > limit:
+                    raise TooLarge
+        if process.wait(max(deadline - time.monotonic(), 0)) != 0:
+            return None
+    except subprocess.TimeoutExpired:
+        return None
+    finally:
+        process.kill()
+        process.wait()
+        process.stdout.close()
+    return bytes(data) or None
+
+
+def read_limited(path, limit, follow=True):
+    """The bytes of the regular file at `path`, or None if it is larger than `limit`."""
+    flags = os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC | (0 if follow else os.O_NOFOLLOW)
+    try:
+        handle = os.open(path, flags)
+    except OSError:
+        return None
+    with os.fdopen(handle, "rb") as file:
+        info = os.fstat(handle)
+        if not stat.S_ISREG(info.st_mode) or info.st_size > limit:
+            return None
+        data = file.read(limit + 1)
+    return data if len(data) <= limit else None
 
 
 @functools.cache
@@ -371,9 +431,10 @@ def hex_luminance(value):
 def picture_luminance(source):
     try:
         # A JPEG is decoded at a fraction of its size, which is all a mean needs.
-        value = command_output("magick", "-define", "jpeg:size=256x256", f"{source}[0]", "-sample", "128x", "-colorspace", "Gray", "-format", "%[fx:mean]", "info:")
+        value = magick("-define", "jpeg:size=256x256", f"{source}[0]", "-sample", "128x", "-colorspace", "Gray",
+                       "-format", "%[fx:mean]", "info:", limit=64, timeout=3)
         return float(value)
-    except ValueError:
+    except (TypeError, ValueError):
         return None
 
 
@@ -409,7 +470,10 @@ def in_parallel(function, items):
 def picture_size(source):
     """The width and height of the picture at `source`, or None."""
     # -ping reads only the header, not the pixels.
-    size = command_output("magick", "identify", "-ping", "-format", "%w %h", f"{source}[0]").split()
+    try:
+        size = (magick("-ping", f"{source}[0]", "-format", "%w %h", "info:", limit=64, timeout=3) or b"").split()
+    except TooLarge:
+        return None
     return (int(size[0]), int(size[1])) if len(size) == 2 and all(n.isdigit() for n in size) else None
 
 
@@ -429,7 +493,7 @@ def wallpaper_css(source, budget, steps, min_blur=None):
         # no smaller than twice the width, which is far quicker and looks the
         # same once resized. [0]: the first frame, should the file be animated.
         hint = ["-define", f"jpeg:size={2 * width}x1"] if size and size[0] >= 2 * width else []
-        command = ["magick", *hint, f"{source}[0]", "-resize", f"{width}x>", "-strip"]
+        command = [*hint, f"{source}[0]", "-resize", f"{width}x>", "-strip"]
         # The blur is given in screen pixels, so scale it to this image.
         if sigma > 0:
             command += ["-blur", f"0x{sigma * width / screen:.3g}"]
@@ -438,15 +502,14 @@ def wallpaper_css(source, budget, steps, min_blur=None):
             command += ["-function", "Polynomial", f"{blur['contrast']:g},{0.5 * (1 - blur['contrast']):g}"]
             command += ["-evaluate", "Multiply", f"{blur['brightness']:g}"]
         command += ["-quality", str(quality), "avif:-"]
+        base64_room = max(budget - len('url("data:image/avif;base64,")'), 0)
         try:
-            result = subprocess.run(command, capture_output=True, timeout=20)
-        except (OSError, subprocess.TimeoutExpired):
+            data = magick(*command, limit=base64_room // 4 * 3, timeout=20)
+        except TooLarge:
+            continue
+        if data is None:
             return "none"
-        if result.returncode != 0 or not result.stdout:
-            return "none"
-        image = f'url("data:image/avif;base64,{base64.b64encode(result.stdout).decode()}")'
-        if len(image) <= budget:
-            return image
+        return f'url("data:image/avif;base64,{base64.b64encode(data).decode()}")'
     return "none"
 
 
@@ -552,12 +615,13 @@ def picture_report(image):
     if not match:
         return None
     data = base64.b64decode(match.group(2))
-    try:
-        size = subprocess.run(
-            ["magick", "identify", "-format", "%w %h", "-"], input=data, capture_output=True, timeout=10
-        ).stdout.split()
-    except (OSError, subprocess.TimeoutExpired):
-        size = []
+    with tempfile.TemporaryFile() as file:
+        file.write(data)
+        file.seek(0)
+        try:
+            size = (magick("-", "-format", "%w %h", "info:", limit=64, timeout=10, stdin=file) or b"").split()
+        except TooLarge:
+            size = []
     width, height = (int(size[0]), int(size[1])) if len(size) == 2 else (None, None)
     return {"format": match.group(1), "bytes": len(data), "width": width, "height": height}
 
@@ -586,16 +650,15 @@ def background_picture(source):
     is converted to WebP.
     """
     kind = source.suffix.lower().lstrip(".")
+    data = read_limited(source, BACKGROUND_MAX_BYTES) if kind in BACKGROUND_FORMATS else None
+    if data is not None:
+        return kind, data
     try:
-        if kind in BACKGROUND_FORMATS and source.stat().st_size <= BACKGROUND_MAX_BYTES:
-            return kind, source.read_bytes()
-        data = subprocess.run(
-            ["magick", f"{source}[0]", "-resize", f"{BACKGROUND_MAX_WIDTH}x>", "-quality", "90", "webp:-"],
-            capture_output=True, timeout=60,
-        ).stdout
-    except (OSError, subprocess.TimeoutExpired):
+        data = magick(f"{source}[0]", "-resize", f"{BACKGROUND_MAX_WIDTH}x>", "-quality", "90", "webp:-",
+                      limit=BACKGROUND_MAX_BYTES, timeout=60)
+    except TooLarge:
         return None
-    return ("webp", data) if data and len(data) <= BACKGROUND_MAX_BYTES else None
+    return ("webp", data) if data else None
 
 
 def publish_background(source):
@@ -615,11 +678,7 @@ def publish_background(source):
     if keep is None:
         return
     kind, data = picture
-    try:
-        same = not keep.is_symlink() and keep.stat().st_size == len(data) and keep.read_bytes() == data
-    except OSError:
-        same = False
-    if not same:
+    if read_limited(keep, len(data), follow=False) != data:
         write_bytes(keep, data)
     size = picture_size(keep) or (None, None)
     REPORT["picture"] = {"format": kind, "bytes": len(data), "width": size[0], "height": size[1]}
