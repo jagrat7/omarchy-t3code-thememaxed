@@ -38,8 +38,10 @@ Click the bar icon to pick a style.
 <p><img src="docs/screenshots/panel.webp" width="456" alt="The bar panel: a preview of each style, New wallpaper and Edit config"></p>
 
 **New wallpaper** swaps the picture inside T3 Code for another of the
-theme's, never the one on your desktop. With `full-alt`, a slider sets the
-chat column's tint. Middle-click the icon to publish again.
+theme's, avoiding the one on your desktop when the theme has others. With
+`minimal`, where there is nothing to swap, it reads **Publish again**. **Edit
+config** opens `config.toml`. With `full-alt`, a **Chat column tint** section
+adds an **Auto** button and a slider. Middle-click the icon to publish again.
 
 The icon is optional. Drag it off the bar to remove it; the theme still
 follows the desktop. To bring it back:
@@ -91,7 +93,8 @@ min_tint = 0.75        # least opacity of the theme background over the picture
 backdrop_tint = "auto" # full-alt only: tint, 0 to 1, or "auto" from the wallpaper
 ```
 
-Or from the bar's panel, or from a terminal, which also deals a new random wallpaper:
+Or from the bar's panel, or from a terminal (`--style` also deals a new
+random wallpaper; `--tint` keeps the current one):
 
 ```bash
 ~/.config/omarchy/plugins/io.github.jagrat7.omarchy-t3code-plus/bin/t3code-omarchy-plus --style max
@@ -105,9 +108,9 @@ Or from the bar's panel, or from a terminal, which also deals a new random wallp
   Links take the accent; selections the theme's selection colours.
 - **One font.** Interface, chat, composer and code use the Omarchy system font.
 - **Shape.** Corners follow Hyprland's window rounding, square included.
-- **Borders.** The composer is drawn like a window: inactive border at rest,
-  active border (gradient and all) while you type. Menus, dialogs and
-  popovers use the shell's popup border; tooltips its tooltip border.
+- **Borders.** The composer uses Hyprland's inactive window border, at rest
+  and while you type. Menus, dialogs and popovers use the shell's popup
+  border; tooltips its tooltip border.
 - **Selected rows.** The current thread and the highlighted menu item look
   like the selected row in the Omarchy menu.
 - **Wallpaper.** As the style says, including on a new thread.
@@ -152,8 +155,10 @@ This puts `t3code-omarchy-plus` in `~/.local/bin` and adds `theme-set` and
   16 November 2026) or newer, which shows a theme's background image file;
   older versions show it without the wallpaper.
 - Python 3.11 or newer, which Omarchy ships.
-- ImageMagick with AVIF support, which Omarchy ships. If you removed it,
-  `omarchy pkg add imagemagick libheif` brings the wallpaper back.
+- ImageMagick (which Omarchy ships), plus `libheif` for AVIF support in
+  `minimal`, `full` and `max` (`full-alt` uses JPEG, PNG and WebP wallpapers
+  as they are). Without `libheif`, those three styles publish with no
+  wallpaper; run `omarchy pkg add imagemagick libheif` to install both.
 
 Tested with Omarchy 4.5 and T3 Code 0.1.10 (nightly, November 2026).
 
