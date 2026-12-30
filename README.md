@@ -38,10 +38,10 @@ Click the bar icon to pick a style.
 <p><img src="docs/screenshots/panel.webp" width="456" alt="The bar panel: a preview of each style, New wallpaper and Edit config"></p>
 
 **New wallpaper** swaps the picture inside T3 Code for another of the
-theme's, never the one on your desktop (with `minimal`, it reads **Publish
-again**). **Edit config** opens `config.toml`. With `full-alt`, a **Chat
-column tint** section adds an **Auto** button and a slider. Middle-click
-the icon to publish again.
+theme's, avoiding the one on your desktop when the theme has others. With
+`minimal`, where there is nothing to swap, it reads **Publish again**. **Edit
+config** opens `config.toml`. With `full-alt`, a **Chat column tint** section
+adds an **Auto** button and a slider. Middle-click the icon to publish again.
 
 The icon is optional. Drag it off the bar to remove it; the theme still
 follows the desktop. To bring it back:
