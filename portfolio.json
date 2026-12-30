@@ -2,7 +2,7 @@
   "type": "desktop",
   "title": "T3 Code Thememaxed",
   "description": "Omarchy plugin that gives T3 Code the desktop's look: system font, Hyprland corners and borders, shell menus and the theme's wallpaper, kept in step with every theme switch.",
-  "summary": "Puts [your theme's wallpaper](image@0) behind T3 Code, [follows every theme switch](arrows-clockwise@4), and lets you [pick styles from the bar](swatches@9.4).",
+  "summary": "Puts [your theme's wallpaper](image@0) behind T3 Code, [follows every theme switch](arrows-clockwise@4), and lets you [pick styles from the bar](swatches@8.9).",
   "clip": "docs/screenshots/portfolio.mp4",
   "image": "docs/screenshots/portfolio.webp",
   "tags": [
